@@ -1,0 +1,284 @@
+import pygame
+
+#card set up
+
+    #class set up
+class Card(object):
+    def __init__(self,name,asset,type,difficulty,check,block_value,block_zone,symbols,action1,command1,action2,command2):
+        self.name = name
+        self.asset = asset
+        self.type = type
+        self.difficulty = difficulty
+        self.check = check 
+        self.block_value = block_value
+        self.block_zone = block_zone
+        self.symbols = symbols
+        self.actions = {}
+        if action1:
+            self.actions[action1] = command1
+        if action2:
+            self.actions[action2] = command2
+
+    def __str__(self):
+        return f"{self.name}"
+        
+class Character_card(Card):
+    def __init__(self,name,asset,difficulty,check,block_value,block_zone,symbols,handsize,health,action1=None,command1=None,action2=None,command2=None):
+        super().__init__(name,asset,
+                        type ='character card',
+                        difficulty = difficulty,
+                        check = check,
+                        block_value = block_value,
+                        block_zone = block_zone,
+                        symbols = symbols,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+        self.handsize = handsize
+        self.health = health
+
+class Attack_card(Card):
+    def __init__(self,name,asset,difficulty,check,block_value,block_zone,attack_value,attack_zone,attack_speed,symbols,attributes,action1=None,command1=None,action2=None,command2=None):
+        super().__init__(name,asset,
+                        type ='attack card',
+                        difficulty = difficulty,
+                        check = check,
+                        block_value = block_value,
+                        block_zone = block_zone,
+                        symbols = symbols,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+        attributes = attributes
+        self.attack_value = attack_value
+        self.attack_zone = attack_zone
+        self.attack_speed = attack_speed
+        
+class Foundation_card(Card):
+    def __init__(self,name,asset,difficulty,check,block_value,block_zone,symbols,action1=None,command1=None,action2=None,command2=None):
+        super().__init__(name,asset,
+                        type ='foundation card',
+                        difficulty = difficulty,
+                        check = check,
+                        block_value = block_value,
+                        block_zone = block_zone,
+                        symbols = symbols,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+        self.commit = False
+
+    
+#card atrubues
+def powerful(*args, **kwargs):
+    pass
+
+def stun(*args, **kwargs):
+    pass
+
+def flash():
+    pass
+
+def throw():
+    pass
+
+########
+# deku #
+########
+
+#deku enhance functions 
+def deku_enhance1():
+    pass
+def deku_enhance2():
+    pass
+    #deku attacks
+def aspiring_punch_enhance1():
+    pass
+def determined_victory_smash_enhance1():
+    pass
+def future_charge_enhance1():
+    pass
+def heroic_strike_enhance1():
+    pass
+def reverse_throw_enhance1():
+    pass
+def setup_strike_enhance1():
+    pass
+def setup_strike_enhance2():
+    pass
+def velocity_punch_enhance1():
+    pass
+    #deku foundations
+def bond_of_friendship_enhance1():
+    pass
+def gift_from_mom_enhance1():
+    pass
+def good_impression_enhance1():
+    pass
+def note_taking_enhance1():
+    pass
+def passing_the_torch_enhance1():
+    pass
+def planning_ahead_enhance1():
+    pass
+def recovery_girls_kiss_enhance1():
+    pass
+def rigorous_training_response1():
+    pass
+def self_sacrifice_enhance1():
+    pass
+
+# Izuku deck setup
+izuku_deck_list = []
+izuku_deck_dict = {}
+
+#character card
+izuku_deck_list.append(Character_card('Izuku Midoriya',pygame.image.load('Assets/Deku/Izuku Midoriya Charater Card.png'),6,6,0,'mid',('good','life','order'),6,28,action1='enhance', command1=None, action2='enhance', command2=None))
+
+#attack cards
+for _ in range(2):
+    izuku_deck_list.append(Attack_card('Aspiring Punch',pygame.image.load('Assets/Deku/attacks/Aspiring Punch.png'),5,3,3,'high',5,'mid',5,('good','life','order'),('punch'),action1='enhance',command1=aspiring_punch_enhance1()))
+for _ in range(3):
+    izuku_deck_list.append(Attack_card('Delaware Smash',pygame.image.load('Assets/Deku/attacks/Delaware Smash.png'),4,3,2,'mid',4,'mid',6,('good','life','order'),('flash','punch'),command1=flash()))
+for _ in range(1):
+    izuku_deck_list.append(Attack_card('Determined Victory Smash',pygame.image.load('Assets/Deku/attacks/Determined Victory Smash.png'),5,3,1,'mid',5,'high',5,('good','life','order'),('punch'),action1='enhance',command1=determined_victory_smash_enhance1()))
+for _ in range(3):
+    izuku_deck_list.append(Attack_card('Future Charge',pygame.image.load('Assets/Deku/attacks/Future Charge.png'),4,3,2,'high',3,'mid',4,('good','life','order'),('charge','punch'),action1='enhance',command1=future_charge_enhance1()))
+for _ in range(2):
+    izuku_deck_list.append(Attack_card('Heroic Strike',pygame.image.load('Assets/Deku/attacks/Heroic Strike.png'),4,3,2,'high',3,'mid',4,('good','life','order'),('punch'),action1='ehance',command1=heroic_strike_enhance1()))
+for _ in range(2):
+    izuku_deck_list.append(Attack_card('Reverse Throw',pygame.image.load('Assets/Deku/attacks/Reverse Throw.png'),5,3,3,'low',2,'mid',5,('good','life','order'),('punch','throw'),action1='enhance',command1=reverse_throw_enhance1()))
+for _ in range(2):
+    izuku_deck_list.append(Attack_card('Setup Strike',pygame.image.load('Assets/Deku/attacks/Setup Strike.png'),4,3,2,'mid',5,'high',5,('good','life','order'),('punch'),action1='enhance',command1=setup_strike_enhance1(),action2='ehance',command2=setup_strike_enhance2()))
+for _ in range(2):
+    izuku_deck_list.append(Attack_card('Velocity Punch',pygame.image.load('Assets/Deku/attacks/Velocity Punch.png'),4,3,3,'low',4,'low',4,('good','life','order'),('punch'),action1='enhance',command1=velocity_punch_enhance1()))
+
+#foundation cards
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Bonds of Friendship',pygame.image.load('Assets/Deku/foundation/Bonds of Friendship.png'),1,6,1,'high',('good','life','order'),action1='ehance',command1=bond_of_friendship_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Gift From Mom',pygame.image.load('Assets/Deku/foundation/Gift From Mom.png'),2,5,2,'mid',('good','life','order'),action1='ehance',command1=gift_from_mom_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Good Impression',pygame.image.load('Assets/Deku/foundation/Good Impression.png'),2,5,3,'high',('good','life','order'),action1='enhance',command1=good_impression_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Note Taking',pygame.image.load('Assets/Deku/foundation/Note Taking.png'),1,5,2,'low',('good','life','order'),action1='enhance',command1=note_taking_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Passing The Torch',pygame.image.load('Assets/Deku/foundation/passing The Torch.png'),2,5,3,'mid',('good','life','order'),action1='enhance',command1=passing_the_torch_enhance1()))
+for _ in range(1):
+    izuku_deck_list.append(Foundation_card('Planning Ahead',pygame.image.load('Assets/Deku/foundation/Planning Ahead.png'),3,5,3,'high',('good','life','order'),action1='ehance',command1=planning_ahead_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card("Recovery Girl's Kiss",pygame.image.load("Assets/Deku/foundation/Recovery Girl's Kiss.png"),0,5,2,'mid',('good','life','order'),action1='enhance',command1=recovery_girls_kiss_enhance1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Rigorous Training',pygame.image.load('Assets/Deku/foundation/Rigorous Training.png'),2,5,2,'mid',('good','life','order'),action1='response',command1=rigorous_training_response1()))
+for _ in range(4):
+    izuku_deck_list.append(Foundation_card('Self Sacrifice',pygame.image.load('Assets/Deku/foundation/Self Sacrifice.png'),1,5,1,'low',('good','life','order'),action1='enhance',command1=self_sacrifice_enhance1()))
+
+for card in izuku_deck_list:
+    izuku_deck_dict[card.name] = card
+
+
+
+##########
+# bakugo #
+##########
+
+#bakugo enhance list
+#character
+def bakugo_response1():
+    pass
+def bakugo_enhance2():
+    pass
+#attack
+def blast_rush_turbo_enhance1():
+    pass
+def blast_rush_turbo_enhance2():
+    pass
+def detonation_launcher_enhance1():
+    pass
+def exploding_pride_enhance1():
+    pass
+def exploding_pride_enhance2():
+    pass
+def howitzer_impact_auto_enhance1():
+    pass
+def howitzer_impact_enhance2():
+    pass
+def instant_explosion_release_enhance1():
+    pass
+def instant_explosion_release_enhance2():
+    pass
+def long_lasting_explosion_enhance1():
+    pass
+def monster_blast_enhance1():
+    pass
+def point_blank_incineration_enhance1():
+    pass
+def signature_right_swing_enhance1():
+    pass
+#foundation
+def agitation_response1():
+    pass
+def arrogant_disposition_enhance1():
+    pass
+def aggressive_temper_response1():
+    pass
+def burst_speed_response1():
+    pass
+def capabilities_enhance1():
+    pass
+def encouragement_response1():
+    pass
+def in_danger_enhance1():
+    pass
+def latent_skill_enhance1():
+    pass
+def lets_fight_bad_guys_enhance1():
+    pass
+
+# Bakugo deck setup
+bakugo_deck_list = []
+bakugo_deck_dict = {}
+#character card
+bakugo_deck_list.append(Character_card('Katskui Bakugo',pygame.image.load('Assets/Bakugo/Katsuki Bakugo Charater Card.png'),6,6,0,'mid',('air','death','fire'),6,28,action1='response',command1=bakugo_response1, action2='enhance',command2=bakugo_enhance2))
+#attack cards
+for _ in range(2):
+    bakugo_deck_list.append(Attack_card('Blast Rush Turbo',pygame.image.load('Assets/Bakugo/Attack Cards/Blast Rush Turbo.png'),5,3,3,'high',4,'low',5,('air','death','fire'),['fury'],action1='enhance',command1=blast_rush_turbo_enhance1(), action2='enhance',command2=blast_rush_turbo_enhance2))
+for _ in range(2):
+    bakugo_deck_list.append(Attack_card('Exploding Pride',pygame.image.load('Assets/Bakugo/Attack Cards/Exploding Pride.png'),4,3,2,'high',4,'low',3,('air','death','fire'),['fury','ranged'],action1='enhance',command1=exploding_pride_enhance1, action2='enhance',command2=exploding_pride_enhance2))
+for _ in range(1):
+    bakugo_deck_list.append(Attack_card('Howitzer Impact',pygame.image.load('Assets/Bakugo/Attack Cards/Howitzer Impact.png'),6,3,1,'high',4,'low',6,('air','death','fire'),['fury'],action1='enhance',command1=howitzer_impact_auto_enhance1,action2='enhance',command2=howitzer_impact_enhance2))
+for _ in range(2):
+    bakugo_deck_list.append(Attack_card('Instant Explosive Release',pygame.image.load('Assets/Bakugo/Attack Cards/Instant Explosive Release.png'),3,3,3,'mid',3,'high',3,('air','death','fire'),['fury'],action1='enhance',command1=instant_explosion_release_enhance1, action2='enhance',command2=instant_explosion_release_enhance2))
+for _ in range(3):
+    bakugo_deck_list.append(Attack_card('Long-lasting Explosion',pygame.image.load('Assets/Bakugo/Attack Cards/Long-Lasting Explosion.png'),5,3,2,'mid',5,'mid',6,('air','death','fire'),['charge','fury'],action1='enhance',command1=long_lasting_explosion_enhance1))
+for _ in range(3):
+    bakugo_deck_list.append(Attack_card('Monster Blast',pygame.image.load('Assets/Bakugo/Attack Cards/Monster Blast.png'),4,3,3,'mid',4,'mid',4,('air','death','fire'),['charge','fury','range'],action1='enhance',command1=monster_blast_enhance1))
+for _ in range(2):
+    bakugo_deck_list.append(Attack_card('Point Blank Incineration',pygame.image.load('Assets/Bakugo/Attack Cards/Point Blank Incineration.png'),5,3,3,'low',3,'mid',6,('air','death','fire'),['fury',stun(1)],action1='enhance',command1=point_blank_incineration_enhance1))
+for _ in range(2):
+    bakugo_deck_list.append(Attack_card('Signature Right Swing',pygame.image.load('Assets/Bakugo/Attack Cards/Signature Right Swing.png'),4,3,1,'low',3,'high',4,('air','death','fire'),['fury'],action1='enhance',command1=signature_right_swing_enhance1))
+
+#foundation cards
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Aggressive temper',pygame.image.load('Assets/Bakugo/Foundation Cards/Aggressive temper.png'),2,5,2,'mid',('air','death','fire'),action1='response',command1=aggressive_temper_response1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Agitation',pygame.image.load('Assets/Bakugo/Foundation Cards/Agitation.png'),2,5,3,'mid',('air','death','fire'),action1='response',command1=agitation_response1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Arrogant Disposition',pygame.image.load('Assets/Bakugo/Foundation Cards/Arrogant Disposition.png'),1,6,2,'low',('air','death','fire'),action1='enhance',command1=arrogant_disposition_enhance1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Burst Speed',pygame.image.load('Assets/Bakugo/Foundation Cards/Burst Speed.png'),2,5,2,'mid',('air','death','fire'),action1='response',command1=burst_speed_response1))
+for _ in range(1):
+    bakugo_deck_list.append(Foundation_card('Capabilities',pygame.image.load('Assets/Bakugo/Foundation Cards/Capabilities.png'),3,5,4,'high',('air','death','fire'),action1='enhance',command1=capabilities_enhance1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Encouragement',pygame.image.load('Assets/Bakugo/Foundation Cards/Encouragement.png'),2,5,2,'mid',('air','death','fire'),action1='response',command1=encouragement_response1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('In Danger',pygame.image.load('Assets/Bakugo/Foundation Cards/In Danger.png'),0,5,3,'mid',('air','death','fire'),action1='enhance',command1=in_danger_enhance1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card('Latent Skill',pygame.image.load('Assets/Bakugo/Foundation Cards/Latent Skill.png'),2,5,2,'high',('air','death','fire'),action1='enhance',command1=latent_skill_enhance1))
+for _ in range(4):
+    bakugo_deck_list.append(Foundation_card("Let's Fight Bad Guys!",pygame.image.load("Assets/Bakugo/Foundation Cards/Let's Fight Bad Guys.png"),1,5,2,'mid',('air','death','fire'),action1='enhance',command1=lets_fight_bad_guys_enhance1))
+
+
