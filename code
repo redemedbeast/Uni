@@ -1,0 +1,902 @@
+
+import os
+current_directory = os.path.dirname(os.path.abspath(__file__))# Get the directory path of the current script
+os.chdir(current_directory)# Set the current working directory to the directory of the script
+
+import random
+import pygame
+
+from sys import exit
+from Cards import *
+
+#starting vars
+pygame.init()
+
+
+#classes 
+class Game:
+    def __init__(self,width,height,display,caption,clock,fonts,screen):
+        self.width = width
+        self.height = height
+        self.screen = screen
+        self.display = display
+        self.caption = caption
+        self.clock = clock
+        self.fonts = fonts
+        self.screen = screen
+
+width = 1600
+height = 900
+game = Game(
+    width = width,
+    height = height,
+    display = pygame.display.set_mode((width, height)),
+    caption = 'Universus demo V0.06',
+    clock = pygame.time.Clock(),
+    fonts = {
+        "bold_menu": pygame.font.Font(None, width * 10 // 100),
+        "sub_menu": pygame.font.Font(None, width * 3 // 100)
+    },
+    screen = 'menu'
+)
+pygame.display.set_caption(game.caption)
+
+class Player:
+    def __init__(self,name,deck,health,hand_size,character_card,stage,hand,cardpool,discard,momentum):
+        self.name=name
+        self.deck=deck
+        self.health=health
+        self.handsize = hand_size
+        self.character_card=character_card
+        self.hand=hand
+        self.cardpool=cardpool
+        self.discard = discard
+        self.momentum = momentum
+        self.stage=stage
+
+player = Player(
+    name='Player 1',
+    deck = [],
+    health = None,
+    hand_size=None,
+    character_card=None,
+    hand = [],
+    cardpool = [],
+    momentum=[],
+    stage = [],
+    discard = []
+)
+
+cpu = Player(
+    name='CPU',
+    deck = [],
+    health = None,
+    hand_size=None,
+    character_card=None,
+    hand = [],
+    cardpool = [],
+    momentum=[],
+    stage = [],
+    discard=[]
+)
+
+class Card(object):
+    def __init__(self,name,asset,type,difficulty,check,block_value,block_zone,symbols,attributes,action1,command1,action2,command2):
+        self.name = name
+        self.asset = asset
+        self.type = type
+        self.difficulty = difficulty
+        self.check = check 
+        self.block_value = block_value
+        self.block_zone = block_zone
+        self.symbols = symbols
+        self.attributes = attributes
+        self.actions = {}
+        if action1:
+            self.actions[action1] = command1
+        if action2:
+            self.actions[action2] = command2
+
+    def __str__(self):
+        return f"{self.name}"
+        
+class Character_card(Card):
+    def __init__(self,name,asset,handsize,health,symbols,attributes,action1=None, command1=None, action2=None, command2=None):
+        super().__init__(name = name,
+                        asset=asset,
+                        type ='character card',
+                        difficulty = None,
+                        check = None,
+                        block_value = None,
+                        block_zone = None,
+                        symbols = symbols,
+                        attributes = attributes,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+        self.handsize = handsize
+        self.health = health
+
+class Attack_card(Card):
+    def __init__(self,name,asset,difficulty,check,block_value,block_zone,attack_zone,attack_speed,attack_value,symbols,attributes,action1=None,command1=None,action2=None,command2=None):
+        super().__init__(name=name,
+                        asset=asset,
+                        type ='attack card',
+                        difficulty = difficulty,
+                        check = check,
+                        block_value = block_value,
+                        block_zone = block_zone,
+                        symbols = symbols,
+                        attributes = attributes,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+
+        self.attack_zone = attack_zone
+        self.attack_speed = attack_speed
+        self.attack_value = attack_value
+
+class Foundation_card(Card):
+    def __init__(self,name,asset,difficulty,check,block_value,block_zone,symbols,attributes,action1=None,command1=None,action2=None,command2=None):
+        super().__init__(name,asset,
+                        type ='foundation card',
+                        difficulty = difficulty,
+                        check = check,
+                        block_value = block_value,
+                        block_zone = block_zone,
+                        symbols = symbols,
+                        attributes = attributes,
+                        action1 = action1,
+                        command1 = command1,
+                        action2 = action2,
+                        command2 = command2)
+        self.commit = False
+
+#state machine 
+def state():
+    while True:
+        if game.screen == 'menu':
+            menu_state()
+        elif game.screen =='build deck':
+            build_deck_state()
+        elif game.screen =='options':
+            options_state()
+        elif game.screen =='choosing':
+            deck_selection_screen()
+        elif game.screen =='review':
+            deck_review_screen
+        elif game.screen =='battle':
+            battle()
+
+#menu state
+def menu_state():
+    global game
+    if game.screen == 'menu':
+        #backgroud assets
+        background_surface = pygame.image.load('Assets/temp_menu.png')
+        background_surface = pygame.transform.scale(background_surface, (width, height))
+        #text
+        menu_text = game.fonts["bold_menu"].render('MENU', True, 'black')
+        start_text = game.fonts["bold_menu"].render('START', True, 'black')
+        build_deck_text = game.fonts["bold_menu"].render('BUILD DECK', True, 'black')
+        options_text = game.fonts["bold_menu"].render('OPTIONS', True, 'black')
+        quit_text = game.fonts["bold_menu"].render('QUIT', True, 'black')
+        #collition rects
+        start_rect =pygame.Rect(((width*1.5//100),(height*24.5//100)),(width*23//100,(height*12//100)))
+        build_deck_rect = pygame.Rect(((width*5.5//100),(height*40//100)),(width*43.5//100,(height*12//100)))
+        options_rect = pygame.Rect(((width*9.5//100),(height*55//100)),(width*34//100,(height*12//100)))    
+        quit_rect = pygame.Rect(((width*13.5//100),(height*70//100)),(width*18//100,(height*12//100)))
+        #blit
+        game.display.blit(background_surface,(0,0))
+        #screen.blit(menu_text,((width*40//100),(height*10//100)))
+        #screen.blit(start_text,((width*2//100),(height*25//100)))
+        #screen.blit(build_deck_text,((width*6//100),(height*40//100)))
+        #screen.blit(options_text,((width*10//100),(height*55//100)))
+        #screen.blit(quit_text,((width*14//100),(height*70//100)))
+
+    while game.screen == 'menu':
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                mouse_pos = pygame.mouse.get_pos()
+                if start_rect.collidepoint(mouse_pos):
+                    game.screen = 'choosing'
+                    break
+                elif build_deck_rect.collidepoint(mouse_pos):
+                    game.screen = 'build deck'
+                    break
+                elif options_rect.collidepoint(mouse_pos):
+                    print('options clicked')
+                    game.screen = 'options'
+                    break
+                elif quit_rect.collidepoint(mouse_pos):
+                    pygame.quit()
+                    exit()
+
+        pygame.display.update()
+#build deck state
+def build_deck_state():
+        global game
+        if game.screen == 'build deck':
+            #background assets
+            
+            background_surface = pygame.image.load('Assets\deku deck page.png')
+            background_surface = pygame.transform.scale(background_surface, (width, height))
+            #text
+            back_text = game.fonts["sub_menu"].render('Back', True, 'black')
+            #collition rect
+            bds_back_rect=pygame.Rect((width*5//100,height*90//100),(width*20//100,height*7//100))
+            #blit
+            game.display.blit(background_surface,(0,0))
+            game.display.blit(back_text,((width * 10 // 100, height * 92 // 100)))
+        while game.screen == 'build deck':
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    exit()
+                mouse_pos = pygame.mouse.get_pos()
+                if bds_back_rect.collidepoint(mouse_pos) and event.type==pygame.MOUSEBUTTONDOWN:
+                    game.screen = 'menu'
+                    break
+            pygame.display.update()
+#options state
+def options_state():
+    global game
+    if game.screen == 'options':
+            #background assets
+            background_surface = pygame.image.load('Assets\Temperary Menu.png')
+            background_surface = pygame.transform.scale(background_surface, (width, height))
+            #text
+            back_text = game.fonts["sub_menu"].render('Back', True, 'black')
+            #collition rect
+            bds_back_rect=pygame.Rect((width*5//100,height*90//100),(width*20//100,height*7//100))
+            #blit
+            game.display.blit(background_surface,(0,0))
+            game.display.blit(back_text,((width * 10 // 100, height * 92 // 100)))
+        #commands
+    while game.screen  == 'options':
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+            mouse_pos = pygame.mouse.get_pos()
+            if bds_back_rect.collidepoint(mouse_pos) and event.type==pygame.MOUSEBUTTONDOWN:
+                game.screen = 'menu'
+                break
+        pygame.display.update()
+# choosing state
+def deck_selection_screen():
+    global game
+    
+    def assign_decks(deck):
+        deck_options = ['deku','bakugo']
+
+        #assign player
+        if deck == 'deku':
+            player.deck = izuku_deck_list[:]
+            player.character_card = player.deck[0]
+            player.review_screen =(26, 175, 217)
+            player.attack_cards_text = ('Attack Cards', True, 'Blue')
+            player.foundation_cards_text = ('Foundation Cards', True, 'Blue')
+            player.stage_bg = pygame.transform.scale(pygame.image.load('Assets/Stage Background/deku player stage.png'),(width, height))
+            player.health = 28
+            player.handsize = 6
+            deck_options.remove('deku')
+
+        elif deck == 'bakugo':
+            player.deck = bakugo_deck_list[:]
+            player.character_card = player.deck[0]
+            player.review_screen =(216, 216, 26)
+            player.attack_cards_text = ('Attack Cards',True,'Red')
+            player.foundation_cards_text = ('Foundation Cards',True,'Red')
+            player.stage_bg = pygame.transform.scale(pygame.image.load('Assets/Stage Background/bakugo player stage.png'),(width, height))
+            player.health = 28
+            player.handsize = 6
+            deck_options.remove('bakugo')
+
+        #assign cpu deck 
+        computer_deck = random.choice(deck_options)
+        if computer_deck == 'deku':
+            cpu.deck = izuku_deck_list[:]
+            cpu.character_card = player.deck[0]
+            cpu.health = 28
+            cpu.handsize = 6
+            cpu.stage_bg = pygame.transform.scale(pygame.image.load('Assets/Stage Background/deku opponent screen.png'),(width, height))    
+        elif computer_deck == 'bakugo':
+            cpu.deck = izuku_deck_list[:]
+            cpu.character_card = player.deck[0]
+            cpu.health = 28
+            cpu.handsize = 6            
+            cpu.stage_bg = pygame.transform.scale(pygame.image.load('Assets/Stage Background/bakugo opponent screen.png'),(width, height))
+        #cpu character card
+        for card in cpu.deck:
+            if isinstance(card,Character_card):
+                cpu.character_card = card
+                cpu.deck.remove(card)
+        return player,cpu
+    
+    if game.screen == 'choosing':
+        #assets
+        choosing_surface = pygame.image.load('Assets/Choose screen/All.png')
+        choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+        #text
+        back_text = game.fonts["sub_menu"].render('Back', True, 'black')
+        #rects
+        deku_rect = pygame.Rect(((width* 30//100),(height*27.3//100)),((width*12//100),(height*27//100)))
+        ochaco_rect = pygame.Rect(((width* 43.6//100),(height*27.3//100)),((width*12//100),(height*27//100)))
+        eraser_rect = pygame.Rect(((width* 57.5//100),(height*27.3//100)),((width*12//100),(height*27//100)))
+        bakugo_rect = pygame.Rect(((width* 30//100),(height*57.9//100)),((width*12//100),(height*27//100)))
+        toga_rect = pygame.Rect(((width* 43.6//100),(height*57.9//100)),((width*12//100),(height*27//100)))
+        endeavor_rect = pygame.Rect(((width* 57.5//100),(height*57.9//100)),((width*12//100),(height*27//100)))
+        #outbound - for bg color splash
+        outbound1_rect = pygame.Rect(((width* 0//100),(height*0//100)),((width),(height*27//100)))
+        outbound2_rect = pygame.Rect(((width* 69.5//100),(height*0//100)),((width*31//100),(height)))
+        outbound3_rect = pygame.Rect(((width* 0//100),(height*85//100)),((width),(height*27//100)))
+        outbound4_rect = pygame.Rect(((width* 0//100),(height*0//100)),((width*30//100),(height)))
+        outbound_rects = [outbound1_rect, outbound2_rect, outbound3_rect, outbound4_rect]
+        #back button
+        choose_back_rect = pygame.Rect((width * 5 // 100, height * 90 // 100), (width * 20 // 100, height * 7 // 100))
+    
+    while game.screen == 'choosing':
+        #blits
+        game.display.blit(choosing_surface, (0,0))
+        pygame.draw.rect(game.display, 'grey', choose_back_rect)
+        game.display.blit(back_text,((width * 10 // 100, height * 92 // 100)))
+        #exit 
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+            #get mouse
+            mouse_pos = pygame.mouse.get_pos()
+            #animation
+            if any(rect.collidepoint(mouse_pos) for rect in outbound_rects):
+                choosing_surface = pygame.image.load('Assets/Choose screen/All.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if deku_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Deku.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if ochaco_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Ochaco.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if eraser_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Eraser.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if bakugo_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Bakugo.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if toga_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Toga.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            if endeavor_rect.collidepoint(mouse_pos):
+                choosing_surface = pygame.image.load('Assets/Choose screen/Endeavor.png')
+                choosing_surface = pygame.transform.scale(choosing_surface, (width, height))
+                pygame.display.update()
+            
+            #click
+            if event.type==pygame.MOUSEBUTTONDOWN:
+                if deku_rect.collidepoint(mouse_pos):
+                    assign_decks('deku')
+                    game.screen = 'review'
+                    deck_review_screen()
+                    break
+                if bakugo_rect.collidepoint(mouse_pos):
+                    assign_decks('bakugo')
+                    game.screen = 'review'
+                    deck_review_screen()
+                    break
+                if choose_back_rect.collidepoint(mouse_pos):
+                    game.screen = 'menu'
+                    break
+        pygame.display.update()
+
+#deck review 
+def deck_review_screen():
+    global game
+    if game.screen == 'review':
+
+        deck_review_surface = pygame.Surface((width, height))
+        deck_review_surface.fill(player.review_screen)
+        player.attack_cards_text = game.fonts["sub_menu"].render(*player.attack_cards_text)
+        player.foundation_cards_text = game.fonts["sub_menu"].render(*player.foundation_cards_text)
+
+    #blits
+        player.character_card.asset = pygame.transform.scale(player.character_card.asset, (width*25//100,height*59/100))
+        cpu.character_card.asset = pygame.transform.scale(cpu.character_card.asset, (width*25//100,height*59/100))
+        game.display.blit(deck_review_surface, (0, 0))
+        game.display.blit(player.attack_cards_text,((width*30//100),(height*9//100)))  
+        game.display.blit(player.foundation_cards_text,((width*30//100),(height*35//100)))
+        game.display.blit(player.character_card.asset, ((width * 2.5// 100), (height * 10 // 100)))
+
+    #attack cards - UNIQUE ONLY
+        unique_attack_names = set()
+        attack_cards = []
+        for card in player.deck:
+            if isinstance(card, Attack_card) and card.name not in unique_attack_names:
+                attack_cards.append(card)
+                unique_attack_names.add(card.name)
+            #add card count to show how many times each card shows up
+
+        # Define blit positions for the attack cards
+        attack_blit_positions = [
+            #R1
+            (width * 32 // 100, height * 13 // 100),
+            (width * 36.5 // 100, height * 13 // 100),
+            (width * 41 // 100, height * 13 // 100),
+            (width * 45.5 // 100, height * 13 // 100),
+            (width * 50 // 100, height * 13 // 100),
+            (width * 54.5 // 100, height * 13 // 100),
+            (width * 59 // 100, height * 13 // 100),
+            (width * 63.5 // 100, height * 13 // 100),
+            #R2
+            (width * 32 // 100, height * 23.5 // 100),
+            (width * 36.5 // 100, height * 23.5 // 100),
+            (width * 41 // 100, height * 23.5 // 100),
+            (width * 45.5 // 100, height * 23.5 // 100),
+            (width * 50 // 100, height * 23.5 // 100),
+            (width * 54.5 // 100, height * 23.5 // 100),
+            (width * 59 // 100, height * 23.5 // 100),
+            (width * 63.5 // 100, height * 23.5 // 100)]
+        # Create rectangles for attack cards
+        attack_rects = []
+        for i in range(min(len(attack_cards), len(attack_blit_positions))):
+        # Blit the attack card image
+            game.display.blit(pygame.transform.scale(attack_cards[i].asset, (width * 4 // 100, height * 10 // 100)), attack_blit_positions[i])
+        # Create and store the rectangle
+            rect = pygame.Rect(attack_blit_positions[i][0], attack_blit_positions[i][1], width * 4 // 100, height * 10 // 100)
+            attack_rects.append(rect)
+
+    #foundation cards - UNIQUE ONLY
+        unique_foundation_names = set()
+        foundation_cards = []
+        for card in player.deck:
+            if isinstance(card, Foundation_card) and card.name not in unique_foundation_names:
+                foundation_cards.append(card)
+                unique_foundation_names.add(card.name)
+        # Define positions for the foundation cards
+        foundation_blit_positions = [
+            #R1
+            (width * 32 // 100, height * 39 // 100),
+            (width * 36.5 // 100, height * 39 // 100),
+            (width * 41 // 100, height * 39 // 100),
+            (width * 45.5 // 100, height * 39 // 100),
+            (width * 50 // 100, height * 39 // 100),
+            (width * 54.5 // 100, height * 39 // 100),
+            (width * 59 // 100, height * 39 // 100),
+            (width * 63.5 // 100, height * 39 // 100),
+            #R2
+            (width * 32 // 100, height * 49.5 // 100),
+            (width * 36.5 // 100, height * 49.5 // 100),
+            (width * 41 // 100, height * 49.5 // 100),
+            (width * 45.5 // 100, height * 49.5 // 100),
+            (width * 50 // 100, height * 49.5 // 100),
+            (width * 54.5 // 100, height * 49.5 // 100),
+            (width * 59 // 100, height * 49.5 // 100),
+            (width * 63.5 // 100, height * 49.5 // 100),
+            #R3
+            (width * 32 // 100, height * 60 // 100),
+            (width * 36.5 // 100, height * 60 // 100),
+            (width * 41 // 100, height * 60 // 100),
+            (width * 45.5 // 100, height * 60 // 100),
+            (width * 50 // 100, height * 60 // 100),
+            (width * 54.5 // 100, height * 60 // 100),
+            (width * 59 // 100, height * 60 // 100),
+            (width * 63.5 // 100, height * 60 // 100),
+            #R4
+            (width * 32 // 100, height * 70.5 // 100),
+            (width * 36.5 // 100, height * 70.5 // 100),
+            (width * 41 // 100, height * 70.5 // 100),
+            (width * 45.5 // 100, height * 70.5 // 100),
+            (width * 50 // 100, height * 70.5 // 100),
+            (width * 54.5 // 100, height * 70.5 // 100),
+            (width * 59 // 100, height * 70.5 // 100),
+            (width * 63.5 // 100, height * 70.5 // 100)]
+        # Create rectangles for foundation cards
+        foundation_rects = []
+        for i in range(min(len(foundation_cards), len(foundation_blit_positions))):
+            # Blit the foundation card image
+            game.display.blit(pygame.transform.scale(foundation_cards[i].asset, (width * 4 // 100, height * 10 // 100)), foundation_blit_positions[i])
+            # Create and store the rectangle
+            rect = pygame.Rect(foundation_blit_positions[i][0], foundation_blit_positions[i][1], width * 4 // 100, height * 10 // 100)
+            foundation_rects.append(rect)
+
+        #back buttons
+        review_back_rect = pygame.Rect((width * 5 // 100, height * 90 // 100), (width * 20 // 100, height * 7 // 100))
+        pygame.draw.rect(game.display, 'grey', review_back_rect)
+        back_text = game.fonts["sub_menu"].render('Back', True, 'black')
+        game.display.blit(back_text,((width * 10 // 100, height * 92 // 100)))
+
+        #next button
+        review_next_rect = pygame.Rect((width * 75 // 100, height * 90 // 100), (width * 20 // 100, height * 7 // 100))
+        pygame.draw.rect(game.display, 'yellow', review_next_rect)
+        next_text = game.fonts["sub_menu"].render('Next', True, 'black')
+        game.display.blit(next_text,((width * 82 // 100, height * 92 // 100)))                        
+
+    while game.screen == 'review':
+        # Exit
+        for event in pygame.event.get():
+            mouse_pos = pygame.mouse.get_pos()
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+            
+            #clicked
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                
+                #next button
+                if review_next_rect.collidepoint(mouse_pos):
+                    game.screen = 'game'
+                    break    
+                #back button
+                elif review_back_rect.collidepoint(mouse_pos):
+                    game.screen = 'choosing'
+                    break
+            
+                # attack card
+                for i, rect in enumerate(attack_rects):
+                    if rect.collidepoint(mouse_pos):
+                        print(f"attack card {i} clicked.")
+                        select_card = attack_cards[i].asset
+                        select_card = pygame.transform.scale(select_card, (width*25//100,height*59/100))
+                        game.display.blit(select_card, ((width * 70.5// 100), (height * 10 // 100)))
+                        # Refresh the screen
+                        pygame.display.flip()
+                        break
+
+                # foundation cards
+                for i, rect in enumerate(foundation_rects):
+                    if rect.collidepoint(mouse_pos):
+                        print(f"Foundation card {i} clicked.")
+                        select_card = foundation_cards[i].asset
+                        select_card = pygame.transform.scale(select_card, (width*25//100,height*59/100))
+                        game.display.blit(select_card, ((width * 70.5// 100), (height * 10 // 100)))
+                        # Refresh the screen
+                        pygame.display.flip()
+                        break
+        pygame.display.update()
+#
+
+
+def draw(target,amount):
+    if len(target.deck) >= amount:
+        target.hand.extend(target.deck[:amount])
+        del target.deck[:amount]
+        return True  # Full draw successful
+    else:
+        target.hand.extend(target.deck)
+        target.deck.clear()
+        remaining = amount - len(target.deck)  # Number of cards we couldn't draw
+        print(f"Not enough cards. {remaining} more needed.")
+        return False
+
+def select_cards(target_player, amount, req):
+    selected_cards = []
+    selecting = True
+
+    def get_hand_positions(card_count):
+        # Evenly space hand cards along the bottom
+        spacing = width // 20
+        card_width = width * 10 // 100
+        start_x = (width - (card_width + spacing) * card_count + spacing) // 2
+        y = height * 72 // 100
+        return [pygame.Rect(start_x + i * (card_width + spacing), y, card_width, height * 25 // 100) for i in range(card_count)]
+
+    while selecting:
+        game.display.blit(target_player.stage_bg, (0, 0))
+
+        # Dynamic hand positions
+        hand_positions = get_hand_positions(len(target_player.hand))
+
+        # Draw cards and highlights
+        for i, card in enumerate(target_player.hand):
+            pos = hand_positions[i]
+            card_img = pygame.transform.scale(card.asset, (pos.width, pos.height))
+            game.display.blit(card_img, (pos.x, pos.y))
+
+            if card in selected_cards:
+                pygame.draw.rect(game.display, (255, 255, 0), pos, 5)
+
+        # Confirm button
+        confirm_rect = pygame.Rect(width * 80 // 100, height * 60 // 100, width * 15 // 100, height * 7 // 100)
+        pygame.draw.rect(game.display, (0, 180, 0), confirm_rect)
+        text = game.fonts["sub_menu"].render("Confirm", True, (255, 255, 255))
+        game.display.blit(text, (confirm_rect.x + 10, confirm_rect.y + 10))
+
+        pygame.display.update()
+
+        # Events
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                mouse_pos = event.pos
+
+                for i, pos in enumerate(hand_positions):
+                    if pos.collidepoint(mouse_pos):
+                        card = target_player.hand[i]
+                        if card in selected_cards:
+                            selected_cards.remove(card)
+                        elif len(selected_cards) < amount:
+                            selected_cards.append(card)
+
+                if confirm_rect.collidepoint(mouse_pos):
+                    if req and len(selected_cards) == amount:
+                        selecting = False
+                    elif not req and len(selected_cards) > 0:
+                        selecting = False
+    return selected_cards
+
+
+
+def commit():
+    pass
+def discard():
+    pass
+def attack():
+    pass
+def enhance():
+    pass
+
+
+def battle():
+    
+    if game.screen == 'battle':
+    #game variables
+        stage_side = 'player'
+        random.shuffle(player.deck)
+        random.shuffle(cpu.deck)
+        draw_pile_surface = pygame.transform.scale(pygame.image.load('Assets/Card Back.png'), (width * 8 // 100, height * 20 // 100))
+    #random order 
+        player1 = player
+        player2 = cpu
+    #player
+        #hand
+        player.hand = []
+        player.hand_pos = [
+        (width * 18 // 100, height * 74 // 100),
+        (width * 28 // 100, height * 74 // 100),
+        (width * 38 // 100, height * 74 // 100),
+        (width * 48 // 100, height * 74 // 100),
+        (width * 58 // 100, height * 74 // 100),
+        (width * 68 // 100, height * 74 // 100)]
+        #stage
+        player.stage = []
+        player.stage_pos = [
+        #R1
+        (width * 14 // 100, height * 60 // 100),
+        (width * 23 // 100, height * 60 // 100),
+        (width * 32 // 100, height * 60 // 100),
+        (width * 41 // 100, height * 60 // 100),
+        (width * 50 // 100, height * 60 // 100),
+        (width * 59 // 100, height * 60 // 100),
+        (width * 68 // 100, height * 60 // 100),
+        (width * 77 // 100, height * 60 // 100),
+        #R2
+        (width * 14 // 100, height * 46 // 100),
+        (width * 23 // 100, height * 46 // 100),
+        (width * 32 // 100, height * 46 // 100),
+        (width * 41 // 100, height * 46 // 100),
+        (width * 50 // 100, height * 46 // 100),
+        (width * 59 // 100, height * 46 // 100),
+        (width * 68 // 100, height * 46 // 100),
+        (width * 77 // 100, height * 46 // 100),
+        #R3
+        (width * 14 // 100, height * 32 // 100),
+        (width * 23 // 100, height * 32 // 100),
+        (width * 32 // 100, height * 32 // 100),
+        (width * 41 // 100, height * 32 // 100),
+        (width * 50 // 100, height * 32 // 100),
+        (width * 59 // 100, height * 32 // 100),
+        (width * 68 // 100, height * 32 // 100),
+        (width * 77 // 100, height * 32 // 100)]
+        player.discard_pile = []
+    #cpu
+        cpu.hand = []
+        cpu.hand_pos = [
+        (width * 18 // 100, height * -9 // 100),
+        (width * 28 // 100, height * -9 // 100),
+        (width * 38 // 100, height * -9 // 100),
+        (width * 48 // 100, height * -9 // 100),
+        (width * 58 // 100, height * -9 // 100),
+        (width * 68 // 100, height * -9 // 100),]
+        #stage
+        cpu.stage = []
+        cpu.stage_pos = [
+        #R1
+        (width * 14 // 100, height * 24 // 100),
+        (width * 23 // 100, height * 24 // 100),
+        (width * 32 // 100, height * 24 // 100),
+        (width * 41 // 100, height * 24 // 100),
+        (width * 50 // 100, height * 24 // 100),
+        (width * 59 // 100, height * 24 // 100),
+        (width * 68 // 100, height * 24 // 100),
+        (width * 77 // 100, height * 24 // 100),
+        #R2
+        (width * 14 // 100, height * 38 // 100),
+        (width * 23 // 100, height * 38 // 100),
+        (width * 32 // 100, height * 38 // 100),
+        (width * 41 // 100, height * 38 // 100),
+        (width * 50 // 100, height * 38 // 100),
+        (width * 59 // 100, height * 38 // 100),
+        (width * 68 // 100, height * 38 // 100),
+        (width * 77 // 100, height * 38 // 100),
+        #R3
+        (width * 14 // 100, height * 52 // 100),
+        (width * 23 // 100, height * 52 // 100),
+        (width * 32 // 100, height * 52 // 100),
+        (width * 41 // 100, height * 52 // 100),
+        (width * 50 // 100, height * 52 // 100),
+        (width * 59 // 100, height * 52 // 100),
+        (width * 68 // 100, height * 52 // 100),
+        (width * 77 // 100, height * 52 // 100)]
+        #discard pile
+        cpu.discard_pile = [] 
+    #carpool
+        if stage_side == 'player':
+            player.cardpool_pos=[
+            (width*1.2//100,height*2//100),
+            (width*8.5//100,height*2//100),
+            (width*15.8//100,height*2//100),
+            (width*23.1//100,height*2//100),
+            (width*30.4//100,height*2//100),
+            (width*37.7//100,height*2//100)]            
+            cpu.cardpool_pos=[
+            (width*54.7//100,height*2//100),
+            (width*62//100,height*2//100),
+            (width*69.3//100,height*2//100),
+            (width*76.6//100,height*2//100),
+            (width*83.9//100,height*2//100),
+            (width*91.2//100,height*2//100)]
+    elif stage_side == 'cpu':
+            player.cardpool_pos = [
+            (width * 1.2 // 100, height * 82 // 100),
+            (width * 8.5 // 100, height * 82 // 100),
+            (width * 15.8 // 100, height * 82 // 100),
+            (width * 23.1 // 100, height * 82 // 100),
+            (width * 30.4 // 100, height * 82 // 100),
+            (width * 37.7 // 100, height * 82 // 100)]
+            cpu.cardpool_pos = [
+            (width * 54.7 // 100, height * 82 // 100),
+            (width * 62 // 100, height * 82 // 100),
+            (width * 69.3 // 100, height * 82 // 100),
+            (width * 76.6 // 100, height * 82 // 100),
+            (width * 83.9 // 100, height * 82 // 100),
+            (width * 91.2 // 100, height * 82 // 100)]
+
+    while game.screen == 'battle':
+    #BLITS
+        if stage_side == 'player':
+        #stage bg 
+            game.display.blit(player.stage_bg, (0,0))
+        #character card
+            game.display.blit(pygame.transform.scale(player.character_card.asset, (width * 10.5 // 100, height * 25.5 // 100)), (width * 3 // 100, height * 72 // 100))
+        #hand
+            for i in range(min(len(player.hand), len(player.hand_pos))):
+                game.display.blit(pygame.transform.scale(player.hand[i].asset, (width * 10 // 100, height * 25 // 100)), player.hand_pos[i])
+        #stage
+            for i in range(min(len(player.stage), len(player.stage_pos))):
+                game.display.blit(pygame.transform.scale(player.stage[i].asset, (width * 5 // 100, height * 12.5 // 100)), player.stage_pos[i])
+        #draw pile
+            game.display.blit(draw_pile_surface,(width * 90 // 100, height * 78 // 100))
+        #discard pile
+            if len(player.discard_pile) >= 1:
+                game.display.blit(pygame.transform.scale(player.discard_pile[1].asset, (width * 8 // 100, height * 20 // 100)), (width * 90 // 100, height * 58 // 100))
+        #cardpool
+            #player
+            player.cardpool_pos=[
+            (width*1.2//100,height*2//100),
+            (width*8.5//100,height*2//100),
+            (width*15.8//100,height*2//100),
+            (width*23.1//100,height*2//100),
+            (width*30.4//100,height*2//100),
+            (width*37.7//100,height*2//100)]            
+                #blit
+            for i in range(min(len(player.cardpool), len(player.cardpool_pos))):
+                game.display.blit(pygame.transform.scale(player.cardpool[i].asset, (width*6.25//100,height*15.7//100)),player.cardpool_pos[i])
+            #cpu
+            cpu.cardpool_pos=[
+            (width*54.7//100,height*2//100),
+            (width*62//100,height*2//100),
+            (width*69.3//100,height*2//100),
+            (width*76.6//100,height*2//100),
+            (width*83.9//100,height*2//100),
+            (width*91.2//100,height*2//100)]
+                #blit
+            for i in range(min(len(cpu.cardpool), len(cpu.cardpool_pos))):
+                game.display.blit(pygame.transform.scale(cpu.cardpool[i].asset,(width*6.25//100,height*15.7//100)),cpu.cardpool_pos[i])
+            switch_pos =(width * 47.5 // 100, height * 17 // 100)
+        elif stage_side == 'cpu':
+        #stage bg 
+            game.display.blit(cpu.stage_bg, (0,0))
+        #character card
+            game.display.blit(pygame.transform.scale(cpu.character_card.asset, (width * 10.5 // 100, height * 25.5 // 100)), (width * 2.5 // 100, height * 1 // 100))
+        #hand
+            for i in range(min(len(cpu.hand), len(cpu.hand_pos))):
+                game.display.blit(pygame.transform.scale(draw_pile_surface,(width * 10 // 100, height * 25 // 100)), cpu.hand_pos[i])
+            #stage
+            for i in range(min(len(cpu.stage), len(cpu.stage_pos))):
+                game.display.blit(pygame.transform.scale(cpu.stage[i].asset, (width * 5 // 100, height * 12.5 // 100)), cpu.stage_pos[i])
+            #draw pile
+            game.display.blit(draw_pile_surface,(width * 90 // 100, height * 1 // 100))
+            #discard pile
+            if len(cpu.discard_pile) >= 1:
+                game.display.blit(pygame.transform.scale(cpu.discard_pile[-1].asset, (width * 8 // 100, height * 20 // 100)), (width * 90 // 100, height * 22 // 100))
+        #cardpool
+            #player 
+            player.cardpool_pos = [
+            (width * 1.2 // 100, height * 82 // 100),
+            (width * 8.5 // 100, height * 82 // 100),
+            (width * 15.8 // 100, height * 82 // 100),
+            (width * 23.1 // 100, height * 82 // 100),
+            (width * 30.4 // 100, height * 82 // 100),
+            (width * 37.7 // 100, height * 82 // 100)]
+                #blit
+            for i in range(min(len(player.cardpool), len(player.cardpool_pos))):
+                game.display.blit(pygame.transform.scale(player.cardpool[i].asset, (width*6.25//100,height*15.7//100)),player.cardpool_pos[i])
+            #cpu
+            cpu.cardpool_pos = [
+            (width * 54.7 // 100, height * 82 // 100),
+            (width * 62 // 100, height * 82 // 100),
+            (width * 69.3 // 100, height * 82 // 100),
+            (width * 76.6 // 100, height * 82 // 100),
+            (width * 83.9 // 100, height * 82 // 100),
+            (width * 91.2 // 100, height * 82 // 100)]
+                #blit
+            for i in range(min(len(cpu.cardpool), len(cpu.cardpool_pos))):
+                game.display.blit(pygame.transform.scale(cpu.cardpool[i].asset, (width*6.25//100,height*15.7//100)),cpu.cardpool_pos[i])
+            switch_pos =(width * 47 // 100, height * 74 // 100)
+        stage_switch = pygame.Rect(switch_pos,(width * 6 // 100, height * 6 // 100))
+    # screen change button
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                mouse_pos = pygame.mouse.get_pos()
+                if stage_switch.collidepoint(mouse_pos):
+                            print("Stage Switched")
+                            if stage_side == 'player':
+                                stage_side = 'cpu'
+                            elif stage_side == 'cpu':
+                                stage_side = 'player'
+    
+            round = 1
+            active_game = True
+            while active_game:
+                if round == 1:
+                    draw(player1,player1.handsize)
+                    draw(player2,player2.handsize)
+                    picked = select_cards(player1, 5, True)
+                    x = len(picked)
+                    print(picked)  # -> [card1, card2, card3]
+                    player1.hand = [card for card in player1.hand if card not in picked]
+                    draw(player1,x)
+                            
+                    pygame.display.update()
+
+
+                #next round    
+                round += 1
+                
+
+        pygame.display.update()
+
+
+
+        
+
+state()
+game.clock.tick(60)
+
+
